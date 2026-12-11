@@ -16,10 +16,10 @@ interface SidebarProps {
 
 const toolsItems = [
   { id: "quick-convert", label: "Quick Convert", icon: Sparkles,      badge: "Image → SQL" },
-  { id: "generate",      label: "Generate",      icon: Wand2,          badge: "Text → SQL"  },
   { id: "migrate",       label: "Migrator",      icon: ArrowRightLeft, badge: "SQL → SQL"   },
-  { id: "d2d",           label: "D2D",           icon: Database,       badge: "Doc → Diagram" },
   { id: "playground",    label: "Playground",    icon: Terminal,       badge: "SQL Editor"  },
+  { id: "d2d",           label: "D2D",           icon: Database,       badge: "Doc → Diagram" },
+  { id: "generate",      label: "Generate",      icon: Wand2,          badge: "Text → SQL"  },
   { id: "assistant",     label: "AI Assistant",  icon: Bot,            badge: "Ask AI"      },
 ];
 
@@ -100,7 +100,7 @@ export default function Sidebar({ page, onNavigate }: SidebarProps) {
       animate={{ width }}
       transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
       className={cn(
-        "sidebar fixed left-0 top-0 bottom-0 z-50 lg:z-30 flex flex-col overflow-hidden",
+        "sidebar fixed left-0 top-0 bottom-0 z-50 lg:z-30 flex flex-col overflow-y-hidden overflow-x-hidden",
         "bg-[var(--surface-sidebar)] border-r border-[var(--border)]",
         mobileSidebarOpen && "mobile-sidebar-open"
       )}
@@ -136,7 +136,7 @@ export default function Sidebar({ page, onNavigate }: SidebarProps) {
       </div>
 
       {/* ── Nav ───────────────────────────────────────────────────────────── */}
-      <nav className="flex-1 min-h-0 px-[10px] py-3 space-y-0.5 overflow-y-auto overflow-x-hidden scrollbar-thin">
+      <nav className="flex-1 min-h-0 px-[10px] py-3 space-y-0.5 overflow-y-auto overflow-x-hidden hover:scrollbar-thin scrollbar-thumb-[var(--border)] scrollbar-track-transparent">
 
         {/* ── ADMIN MODE ────────────────────────────────────────────────── */}
         {page === "admin" ? (

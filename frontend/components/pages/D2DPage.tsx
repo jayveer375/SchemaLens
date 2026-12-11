@@ -22,9 +22,6 @@ const DIAGRAM_TYPES = [
   { key: "flowchart",    label: "Flowchart",        desc: "Process & decision flow",   erType: "flowchart" as DiagramType, plan: "free"     },
   { key: "dfd",          label: "Data Flow DFD",    desc: "Data movement & stores",    erType: "dfd1"      as DiagramType, plan: "ultimate" },
   { key: "class",        label: "Class Diagram",    desc: "OOP class structure",        erType: "class"     as DiagramType, plan: "pro"      },
-  { key: "sequence",     label: "Sequence",         desc: "Time-based interactions",   erType: "flowchart" as DiagramType, plan: "ultimate" },
-  { key: "architecture", label: "Architecture",     desc: "System components",         erType: "er"        as DiagramType, plan: "ultimate" },
-  { key: "usecase",      label: "Use Case",         desc: "User interactions",         erType: "flowchart" as DiagramType, plan: "ultimate" },
 ];
 
 const SQL_DIALECTS = [

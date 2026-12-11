@@ -11,7 +11,7 @@ interface NavbarProps { onNavigate: (p: string) => void; page?: string; }
 
 export default function Navbar({ onNavigate, page }: NavbarProps) {
   const isAdminPage = page === "admin";
-  const { theme, setTheme, user, sidebarCollapsed, mobileSidebarOpen, setMobileSidebarOpen, getSubscription, projects: allProjects } = useStore();
+  const { theme, setTheme, user, sidebarCollapsed, mobileSidebarOpen, setMobileSidebarOpen, getSubscription, projects: allProjects, logout } = useStore();
   const sub  = getSubscription();
   const plan = getPlan(sub);
   const ml   = sidebarCollapsed ? 72 : 248;
@@ -232,8 +232,8 @@ export default function Navbar({ onNavigate, page }: NavbarProps) {
                 ))}
               </div>
 
-              {/* Upgrade strip (free plan only) */}
-              {sub.planId !== "pro" && (
+              {/* Upgrade strip — only show for free users (not pro or ultimate) */}
+              {sub.planId === "free" && (
                 <div className="mx-4 mb-3 p-3 rounded-xl bg-gradient-to-r from-primary-50 to-primary-100
                   dark:from-primary-900/20 dark:to-primary-900/10 border border-primary-200/50 dark:border-primary-800/30">
                   <p className="text-xs text-primary-700 dark:text-primary-300 font-semibold mb-1.5">
@@ -255,7 +255,7 @@ export default function Navbar({ onNavigate, page }: NavbarProps) {
               {/* Sign out */}
               <div className="border-t border-[var(--border)] py-2">
                 <button
-                  onClick={() => { onNavigate("logout"); setPopupOpen(false); }}
+                  onClick={() => { logout(); setPopupOpen(false); }}
                   className="w-full flex items-center gap-3 px-5 py-3 text-sm text-red-500
                     hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors text-left"
                 >

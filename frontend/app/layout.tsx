@@ -5,15 +5,22 @@ import { Toaster } from "react-hot-toast";
 import Providers from "./providers";
 
 export const metadata: Metadata = {
-  title: "Schemalens – AI-Powered Database Schema Toolkit",
+  title: "Schemalens",
   description:
     "Convert ER diagrams to SQL, generate schemas from plain English, migrate between dialects, and write SQL live. Supports PostgreSQL, MySQL, SQLite, MSSQL & Oracle.",
+  icons: {
+    icon: "/favicon.svg",
+    shortcut: "/favicon.svg",
+    apple: "/favicon.svg",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any" />
+        <link rel="shortcut icon" href="/favicon.svg" />
         {/* Flash-of-wrong-theme prevention: reads persisted store and applies .dark BEFORE paint */}
         <script
           dangerouslySetInnerHTML={{

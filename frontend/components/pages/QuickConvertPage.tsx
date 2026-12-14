@@ -63,6 +63,7 @@ export default function QuickConvertPage({ onNavigate }: { onNavigate: (p: strin
   const [qcPreview, setQcPreview] = useState<string | null>(null);
   const [qcStatus, setQcStatus]   = useState<"idle" | "processing" | "done" | "error">("idle");
   const [qcResult, setQcResult]   = useState<QuickConvertResult | null>(null);
+  const [imgPreviewOpen, setImgPreviewOpen] = useState(false);
   const [qcStep, setQcStep]       = useState(0);
   const [qcError, setQcError]     = useState("");
   const [limitOpen, setLimitOpen] = useState(false);
@@ -303,69 +304,6 @@ export default function QuickConvertPage({ onNavigate }: { onNavigate: (p: strin
         </div>
       </div>
 
-      {/* ── Conversion Prompt / Instructions Optimizer ── */}
-      <div className="card p-4 sm:p-5 mb-7">
-        <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
-          <div className="flex items-center gap-2">
-            <Wand2 size={16} className="text-primary-600" />
-            <span className="text-sm font-bold text-[var(--text)]">Conversion Instructions &amp; Prompt</span>
-            <span className="text-xs text-[var(--text-muted)] font-normal hidden sm:inline">(Optional)</span>
-          </div>
-          <div className="flex items-center gap-2">
-            {previousPrompt !== null && (
-              <button
-                type="button"
-                onClick={handleUndoPrompt}
-                className="text-xs text-[var(--text-muted)] hover:text-[var(--text)] px-2.5 py-1 rounded-lg border border-[var(--border)] transition-colors flex items-center gap-1"
-                title="Restore previous notes"
-              >
-                <RotateCcw size={12} /> Undo
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={handleOptimizePrompt}
-              disabled={optimizingPrompt || !conversionPrompt.trim()}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold
-                bg-gradient-to-r from-violet-600 via-primary-600 to-indigo-600 text-white
-                hover:shadow-md hover:shadow-primary-500/25 transition-all
-                disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              title="Optimize rough notes into formal schema directives"
-            >
-              <Sparkles size={13} className={optimizingPrompt ? "animate-spin" : ""} />
-              {optimizingPrompt ? "Optimizing…" : "Prompt Optimizer"}
-            </button>
-          </div>
-        </div>
-        <p className="text-xs text-[var(--text-muted)] mb-2.5">
-          Provide rough requirements (e.g. <em>&quot;use uuid, cascade delete, audit timestamps, snake_case&quot;</em>) and optimize them into precise schema rules applied to your converted diagram.
-        </p>
-        <textarea
-          value={conversionPrompt}
-          onChange={(e) => setConversionPrompt(e.target.value)}
-          disabled={qcStatus === "processing"}
-          placeholder="e.g. UUID primary keys, add created_at and updated_at timestamps, soft delete with is_deleted flag, and cascade deletes..."
-          rows={2}
-          className="w-full resize-none rounded-xl border border-[var(--border)] bg-[var(--surface)]
-            text-[var(--text)] placeholder:text-[var(--text-subtle)] text-sm px-3.5 py-2.5
-            focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500
-            transition-all disabled:opacity-50"
-        />
-        {conversionPrompt.trim() && (
-          <div className="flex items-center justify-between mt-2 text-[11px] text-[var(--text-muted)]">
-            <span className="text-primary-600 dark:text-primary-400 font-medium">
-              ✨ Prompt active: will guide SQL generation when diagram is converted
-            </span>
-            <button
-              type="button"
-              onClick={() => { setConversionPrompt(""); setPreviousPrompt(null); }}
-              className="text-red-500 hover:underline"
-            >
-              Clear
-            </button>
-          </div>
-        )}
-      </div>
 
       {/* ── Main grid ── */}
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_320px] gap-7">
@@ -476,8 +414,17 @@ export default function QuickConvertPage({ onNavigate }: { onNavigate: (p: strin
                   {/* Top row */}
                   <div className="flex items-start gap-4 mb-5">
                     {qcPreview && (
-                      <img src={qcPreview} alt={qcResult.filename}
-                        className="w-28 h-20 object-cover rounded-xl border border-[var(--border)] flex-shrink-0" />
+                      <button
+                        onClick={() => setImgPreviewOpen(true)}
+                        className="flex-shrink-0 group relative w-28 h-20 rounded-xl overflow-hidden border border-[var(--border)] hover:border-primary-500 transition-all"
+                        title="Click to preview image"
+                      >
+                        <img src={qcPreview} alt={qcResult.filename}
+                          className="w-full h-full object-cover" />
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-all flex items-center justify-center">
+                          <span className="opacity-0 group-hover:opacity-100 text-white text-xs font-semibold transition-all">Preview</span>
+                        </div>
+                      </button>
                     )}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
@@ -664,6 +611,26 @@ export default function QuickConvertPage({ onNavigate }: { onNavigate: (p: strin
         reason="conversions"
         onNavigatePricing={() => onNavigate("pricing")}
       />
+
+      {/* ── Image Full Preview Modal ── */}
+      {imgPreviewOpen && qcPreview && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+          onClick={() => setImgPreviewOpen(false)}
+        >
+          <div className="relative max-w-5xl w-full flex flex-col items-center" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between w-full mb-3">
+              <p className="text-white text-sm font-semibold truncate">{qcResult?.filename}</p>
+              <button onClick={() => setImgPreviewOpen(false)} className="text-white/70 hover:text-white text-2xl leading-none px-2">✕</button>
+            </div>
+            <img
+              src={qcPreview}
+              alt={qcResult?.filename}
+              className="max-h-[80vh] max-w-full rounded-xl object-contain shadow-2xl border border-white/10"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

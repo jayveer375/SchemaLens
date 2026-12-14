@@ -42,3 +42,6 @@ desktop.ini
 .idea/
 *.swp
 *.swo
+
+# Uploads (user files - should not be in repo)
+uploads/

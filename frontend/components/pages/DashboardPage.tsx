@@ -61,24 +61,31 @@ function KpiCard({
 function ProgressRow({ label, used, total, color }: {
   label: string; used: number; total: number; color: string;
 }) {
-  const pct = Math.min(100, total > 0 ? Math.round((used / total) * 100) : 0);
-  const isHigh = pct >= 80;
+  const isUnlimited = total >= 999999;
+  const pct = isUnlimited ? 0 : Math.min(100, total > 0 ? Math.round((used / total) * 100) : 0);
+  const isHigh = !isUnlimited && pct >= 80;
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between text-sm">
         <span className="font-medium text-[var(--text-muted)]">{label}</span>
         <span className={cn("font-bold tabular-nums", isHigh ? "text-red-500" : "text-[var(--text)]")}>
-          {used} / {total}
-          <span className="text-[var(--text-subtle)] font-normal ml-1">({pct}%)</span>
+          {isUnlimited ? (
+            <span className="flex items-center gap-1">
+              {used} / <span className="text-lg leading-none text-violet-500">∞</span>
+              <span className="text-[var(--text-subtle)] font-normal ml-1">(Unlimited)</span>
+            </span>
+          ) : (
+            <>{used} / {total}<span className="text-[var(--text-subtle)] font-normal ml-1">({pct}%)</span></>
+          )}
         </span>
       </div>
       <div className="h-2.5 rounded-full bg-[var(--surface)] overflow-hidden">
         <motion.div
           initial={{ width: 0 }}
-          animate={{ width: `${Math.max(3, pct)}%` }}
+          animate={{ width: isUnlimited ? "100%" : `${Math.max(3, pct)}%` }}
           transition={{ duration: 0.9, ease: "easeOut", delay: 0.3 }}
           className="h-full rounded-full"
-          style={{ background: isHigh ? "#ef4444" : color }}
+          style={{ background: isUnlimited ? "linear-gradient(90deg,#6366f1,#8b5cf6)" : isHigh ? "#ef4444" : color }}
         />
       </div>
     </div>

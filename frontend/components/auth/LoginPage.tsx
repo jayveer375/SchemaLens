@@ -99,7 +99,7 @@ export default function LoginPage({ onNavigate }: { onNavigate: (page: string) =
       }
 
       toast.success(`Welcome back, ${user.name}!`);
-      onNavigate("dashboard");
+      onNavigate(user.role === "admin" ? "admin" : "dashboard");
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -178,7 +178,7 @@ export default function LoginPage({ onNavigate }: { onNavigate: (page: string) =
       }
 
       toast.success(`Welcome back, ${user.name}!`);
-      onNavigate("dashboard");
+      onNavigate(user.role === "admin" ? "admin" : "dashboard");
     } catch (err: any) {
       // Check if it's a rate limiting error
       if (err.message.includes("Try again in")) {

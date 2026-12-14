@@ -384,7 +384,7 @@ export default function ProjectDetailPage({ onNavigate }: { onNavigate: (p: stri
   const sqlFiles   = project.files.filter(f => f.sql);
   const folderFiles = activeFolder === "images" ? imageFiles : activeFolder === "sql" ? sqlFiles : sqlFiles;
   const sub    = getSubscription();
-  const isPro  = sub.planId === "pro";
+  const isPro  = sub.planId === "pro" || sub.planId === "ultimate";
   const hasSql = sqlFiles.length > 0;
 
   return (

@@ -50,11 +50,23 @@ export default function RootPage() {
 
   useEffect(() => {
     setMounted(true);
-    // On mount (refresh / relogin), if already authenticated as admin → go straight to admin
+    // On mount, if already authenticated as admin → go straight to admin
     if (useStore.getState().isAuthenticated && useStore.getState().user?.role === "admin") {
       setAppPage("admin");
     }
   }, []);
+
+  // When authentication state changes: redirect admin to admin, reset to login on logout
+  useEffect(() => {
+    if (!mounted) return;
+    if (isAuthenticated && user?.role === "admin") {
+      setAppPage("admin");
+    } else if (!isAuthenticated) {
+      // User logged out — reset everything
+      setAuthPage("login");
+      setAppPage("dashboard");
+    }
+  }, [isAuthenticated, user?.role, mounted]);
 
   // Close mobile sidebar on resize to desktop (>= 1024px)
   useEffect(() => {
@@ -118,7 +130,8 @@ export default function RootPage() {
               <LoginPage onNavigate={(p) => {
                 if (p === "dashboard") {
                   // Use the current user state or wait for it to be updated
-                  setAppPage("dashboard");
+                  const loggedInUser = useStore.getState().user;
+                  setAppPage(loggedInUser?.role === "admin" ? "admin" : "dashboard");
                 } else {
                   setAuthPage(p as AuthPage);
                 }

@@ -31,7 +31,7 @@ export default function AICreditsWidget({
     return (
       <div
         className={cn(
-          "flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold shadow-xs transition-all",
+          "flex items-center flex-wrap gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold shadow-xs transition-all min-w-0",
           isExhausted
             ? "bg-red-500/10 border-red-500/25 text-red-600 dark:text-red-400"
             : isLow
@@ -40,16 +40,18 @@ export default function AICreditsWidget({
           className
         )}
       >
-        <Sparkles size={14} className={isExhausted ? "text-red-500" : isLow ? "text-amber-500" : "text-[var(--primary)]"} />
-        <span>
-          {isUltimate ? (
-            <strong className="text-purple-500">Unlimited AI Credits</strong>
-          ) : (
-            <>
-              <strong>{aiCreditsLeft}</strong> / {maxCredits} AI Credits
-            </>
-          )}
-        </span>
+        <div className="flex items-center gap-2 min-w-0">
+          <Sparkles size={14} className={cn("flex-shrink-0", isExhausted ? "text-red-500" : isLow ? "text-amber-500" : "text-[var(--primary)]")} />
+          <span className="truncate">
+            {isUltimate ? (
+              <strong className="text-purple-500">Unlimited AI Credits</strong>
+            ) : (
+              <>
+                <strong>{aiCreditsLeft}</strong> / {maxCredits} AI Credits
+              </>
+            )}
+          </span>
+        </div>
         {isUltimate ? (
           <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-gradient-to-r from-purple-500 to-pink-500 text-white">
             ULTIMATE

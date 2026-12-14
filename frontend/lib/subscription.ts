@@ -114,12 +114,16 @@ export function getPlan(sub: Subscription): Plan {
   return PLANS[sub.planId] ?? PLANS.free;
 }
 
-export function canUsePlayground(sub: Subscription): boolean {
+export function isPaidPlan(sub: Subscription): boolean {
   return sub.planId === "pro" || sub.planId === "ultimate";
 }
 
+export function canUsePlayground(sub: Subscription): boolean {
+  return isPaidPlan(sub);
+}
+
 export function canImportProject(sub: Subscription): boolean {
-  return sub.planId === "pro" || sub.planId === "ultimate";
+  return isPaidPlan(sub);
 }
 
 // ── AI Generation credits helpers ───────────────────────────────────────────────

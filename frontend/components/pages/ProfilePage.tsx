@@ -199,7 +199,7 @@ export default function ProfilePage({ onNavigate }: { onNavigate: (p: string) =>
                 </span>
                 <span className={cn(
                   "badge text-sm font-semibold px-3 py-1",
-                  sub.planId === "pro"
+                  isPro
                     ? "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600"
                     : "bg-[var(--surface)] text-[var(--text-muted)]"
                 )}>

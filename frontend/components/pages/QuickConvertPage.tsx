@@ -485,7 +485,7 @@ export default function QuickConvertPage({ onNavigate }: { onNavigate: (p: strin
                     </button>
                     <button
                       onClick={() => { setPlaygroundInitialSQL(qcResult.sql); onNavigate("playground"); }}
-                      className="flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-semibold ml-auto
+                      className="hidden md:flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-semibold ml-auto
                         bg-gradient-to-r from-emerald-600 to-emerald-700 text-white
                         hover:shadow-lg hover:shadow-emerald-500/25 transition-all"
                     >

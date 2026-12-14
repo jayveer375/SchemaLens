@@ -31,6 +31,8 @@ import UsagePage from "@/components/pages/UsagePage";
 import D2DPage from "@/components/pages/D2DPage";
 import AIAssistantPanel from "@/components/AIAssistantPanel";
 import LockedFeatureScreen from "@/components/LockedFeatureScreen";
+import PlaygroundDesktopOnlyScreen from "@/components/PlaygroundDesktopOnlyScreen";
+import { useIsTabletOrLarger } from "@/lib/useIsTabletOrLarger";
 
 import { useStore } from "@/lib/store";
 import dynamic from "next/dynamic";
@@ -43,6 +45,7 @@ type AppPage  = "dashboard" | "projects" | "project-detail" | "history" | "quick
 
 export default function RootPage() {
   const { isAuthenticated, user, sidebarCollapsed, mobileSidebarOpen, setMobileSidebarOpen } = useStore();
+  const isTabletOrLarger = useIsTabletOrLarger();
   const [mounted, setMounted] = useState(false);
   const [authPage, setAuthPage] = useState<AuthPage>("login");
   const [appPage, setAppPage] = useState<AppPage>("dashboard");
@@ -188,6 +191,11 @@ export default function RootPage() {
 
   const renderPage = () => {
     const pageProps = { onNavigate: navigate, onNavigateBack: navigateBack };
+
+    // Playground is only accessible on tablet & laptop/desktop viewports (>= 768px)
+    if (appPage === "playground" && isTabletOrLarger === false) {
+      return <PlaygroundDesktopOnlyScreen onNavigateBack={navigateBack} />;
+    }
 
     // ── Plan gates ──────────────────────────────────────────────────────────
     const { getSubscription } = useStore.getState();
@@ -336,7 +344,7 @@ export default function RootPage() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.15 }}
-                className="h-full w-full overflow-hidden flex flex-col"
+                className="flex-1 min-h-0 w-full flex flex-col"
               >
                 {renderPage()}
               </motion.div>

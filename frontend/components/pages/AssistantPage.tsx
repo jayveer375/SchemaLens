@@ -2,7 +2,7 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import {
   Bot, Wand2, Search, Database, Copy, ExternalLink,
-  CheckCircle2, AlertTriangle, XCircle, Loader2, ChevronRight,
+  CheckCircle2, AlertTriangle, XCircle, Loader2, ChevronRight, ChevronDown, ChevronUp,
   MessageCircle, Send, Trash2, Zap, ShieldAlert, Lightbulb,
   Plus, FileCode, X,
   type LucideIcon,
@@ -10,6 +10,7 @@ import {
 import { useStore } from "@/lib/store";
 import { getQuestionCreditCost, aiGenerationsLeft } from "@/lib/subscription";
 import { cn } from "@/lib/utils";
+import { useIsTabletOrLarger } from "@/lib/useIsTabletOrLarger";
 import { parseSQLSchema } from "@/lib/sqlParser";
 import { analyzeSchema, generateSchemaAwareMockResponse, type AnalysisResult, type AnalysisFinding, type FindingSeverity } from "@/lib/schemaAnalyzer";
 import toast from "react-hot-toast";
@@ -174,12 +175,13 @@ function ModeButton({ label, icon: Icon, active, onClick }: {
   return (
     <button onClick={onClick}
       className={cn(
-        "flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold border transition-all",
+        "flex items-center justify-center sm:justify-start gap-2 min-h-[40px] px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all whitespace-nowrap",
         active
           ? "bg-[var(--primary)] text-white border-[var(--primary)] shadow-sm"
           : "border-[var(--border)] text-[var(--text-muted)] bg-[var(--card)] hover:text-[var(--text)] hover:border-[var(--text-subtle)]"
       )}>
-      <Icon size={13} />{label}
+      <Icon size={13} className="flex-shrink-0" />
+      <span className="truncate">{label}</span>
     </button>
   );
 }
@@ -271,7 +273,13 @@ function FindingRow({ f, onOpenPlayground }: { f: AnalysisFinding; onOpenPlaygro
   );
 }
 
-function LocalAnalysisCard({ result }: { result: AnalysisResult }) {
+function LocalAnalysisCard({
+  result,
+  onOpenPlayground,
+}: {
+  result: AnalysisResult;
+  onOpenPlayground?: (s: string) => void;
+}) {
   const total = result.errors.length + result.warnings.length + result.suggestions.length;
 
   // Summary pills
@@ -284,16 +292,16 @@ function LocalAnalysisCard({ result }: { result: AnalysisResult }) {
   return (
     <div className="card overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--border)]"
+      <div className="flex items-center justify-between gap-2 flex-wrap px-3.5 sm:px-5 py-3 sm:py-3.5 border-b border-[var(--border)]"
         style={{ background: "var(--surface)" }}>
-        <div className="flex items-center gap-2.5">
-          <ShieldAlert size={15} className="text-[var(--primary)]" />
+        <div className="flex items-center gap-2 flex-wrap min-w-0">
+          <ShieldAlert size={15} className="text-[var(--primary)] flex-shrink-0" />
           <span className="text-sm font-bold text-[var(--text)]">Database Analysis</span>
           <span className="text-[10px] font-semibold text-[var(--text-subtle)]">
             — {result.tableCount} table{result.tableCount !== 1 ? "s" : ""}, {result.columnCount} columns, {result.fkCount} FK{result.fkCount !== 1 ? "s" : ""}
           </span>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 flex-wrap">
           {total === 0 ? (
             <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 border border-emerald-200 dark:border-emerald-500/20">
               <CheckCircle2 size={10} /> All good
@@ -310,7 +318,7 @@ function LocalAnalysisCard({ result }: { result: AnalysisResult }) {
       </div>
 
       {/* Body */}
-      <div className="p-5 space-y-5">
+      <div className="p-3.5 sm:p-5 space-y-4 sm:space-y-5">
         {total === 0 && (
           <div className="flex flex-col items-center gap-2 py-6 text-center">
             <CheckCircle2 size={24} className="text-emerald-500" />
@@ -332,7 +340,7 @@ function LocalAnalysisCard({ result }: { result: AnalysisResult }) {
                   {cfg.groupLabel} ({group.length})
                 </span>
               </div>
-              {group.map(f => <FindingRow key={f.id} f={f} />)}
+              {group.map(f => <FindingRow key={f.id} f={f} onOpenPlayground={onOpenPlayground} />)}
             </div>
           );
         })}
@@ -345,6 +353,7 @@ function LocalAnalysisCard({ result }: { result: AnalysisResult }) {
 // Main page
 // ─────────────────────────────────────────────────────────────────────────────
 export default function AssistantPage({ onNavigate }: { onNavigate: (p: string) => void }) {
+  const isTabletOrLarger = useIsTabletOrLarger();
   const {
     projects, activeProjectId, setActiveProject, playgroundInitialSQL, setPlaygroundInitialSQL,
     copilotContext, getSubscription, incrementAIGenerations,
@@ -357,6 +366,7 @@ export default function AssistantPage({ onNavigate }: { onNavigate: (p: string) 
   const [status, setStatus] = useState<Status>("idle");
   const [errorMsg, setError] = useState("");
   const [showPasteModal, setShowPasteModal] = useState(false);
+  const [mobileContextOpen, setMobileContextOpen] = useState(false);
   const [pastedSQL, setPastedSQL] = useState("");
 
   // Dedicated mode results
@@ -611,29 +621,34 @@ export default function AssistantPage({ onNavigate }: { onNavigate: (p: string) 
   ];
 
   return (
-    <div className="flex-1 flex flex-col h-full w-full overflow-y-auto px-4 sm:px-8 py-6 space-y-6 pb-12">
+    <div className="flex-1 min-h-0 flex flex-col w-full overflow-y-auto overscroll-contain px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-6 pb-24 lg:pb-12">
 
       {/* ── Header ─────────────────────────────────────────────────────────── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-extrabold text-[var(--text)] tracking-tight">AI Database Assistant</h1>
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl border text-xs font-semibold flex-shrink-0"
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+            <h1 className="text-xl sm:text-3xl font-extrabold text-[var(--text)] tracking-tight">AI Database Assistant</h1>
+            <div className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-xl border text-[11px] sm:text-xs font-semibold flex-shrink-0"
               style={{ background: "var(--primary-light)", color: "var(--primary)", borderColor: "var(--primary-border, rgba(37,99,235,0.25))" }}>
               <Bot size={14} /> Mistral AI
             </div>
           </div>
-          <p className="text-base text-[var(--text-muted)] mt-1">
+          <p className="text-sm sm:text-base text-[var(--text-muted)] mt-1">
             Ask questions, explain queries, generate SQL, or analyze your schema.
           </p>
         </div>
         <div className="w-full md:w-64 flex-shrink-0">
-          <AICreditsWidget onNavigate={onNavigate} />
+          <div className="sm:hidden">
+            <AICreditsWidget variant="pill" className="w-full justify-between" onNavigate={onNavigate} />
+          </div>
+          <div className="hidden sm:block">
+            <AICreditsWidget onNavigate={onNavigate} />
+          </div>
         </div>
       </div>
 
       {/* ── Mode tabs ──────────────────────────────────────────────────────── */}
-      <div className="flex items-center gap-2 flex-wrap">
+      <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:flex-wrap">
         {MODES.map(m => (
           <ModeButton key={m.id} label={m.label} icon={m.icon}
             active={mode === m.id} onClick={() => switchMode(m.id)} />
@@ -642,42 +657,56 @@ export default function AssistantPage({ onNavigate }: { onNavigate: (p: string) 
 
       {/* ── Copilot Context banner ───────────────────────────────────────────── */}
       {schema ? (
-        <div className="flex items-center justify-between gap-3 px-5 py-3 rounded-xl border text-sm font-medium"
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-xl border text-xs sm:text-sm font-medium"
           style={{ background: "var(--surface)", borderColor: "var(--border)", color: "var(--text-muted)" }}>
-          <div className="flex items-center gap-3">
-            <span className={cn(
-              "w-2.5 h-2.5 rounded-full flex-shrink-0",
-              copilotContext?.source === "playground"
-                ? "bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)]"
-                : copilotContext?.source === "er-diagram"
-                ? "bg-purple-500 shadow-[0_0_8px_rgba(168,85,247,0.5)]"
-                : "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]"
-            )} />
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-bold text-[var(--text)]">
-                {copilotContext?.source === "playground"
-                  ? "Context: SQL Playground"
+          <div className="flex items-center justify-between gap-2 min-w-0">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <span className={cn(
+                "w-2.5 h-2.5 rounded-full flex-shrink-0",
+                copilotContext?.source === "playground"
+                  ? "bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.5)]"
                   : copilotContext?.source === "er-diagram"
-                  ? "Context: ER Diagram"
-                  : `Schema loaded ${activeProject ? `— ${activeProject.name}` : "— Playground"}`}
-              </span>
-              {tableCount > 0 && (
-                <span className="text-xs text-[var(--text-subtle)]">({tableCount} table{tableCount !== 1 ? "s" : ""})</span>
-              )}
-              {copilotContext?.selectedLinesCount && copilotContext.selectedLinesCount > 0 ? (
-                <span className="px-2.5 py-0.5 rounded-md text-xs font-mono bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 font-bold">
-                  Selected SQL: {copilotContext.selectedLinesCount} line{copilotContext.selectedLinesCount > 1 ? "s" : ""}
+                  ? "bg-purple-500 shadow-[0_0_8px_rgba(168,85,247,0.5)]"
+                  : "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]"
+              )} />
+              <div className="flex items-center gap-2 flex-wrap min-w-0">
+                <span className="font-bold text-[var(--text)] truncate">
+                  {copilotContext?.source === "playground"
+                    ? "Context: SQL Playground"
+                    : copilotContext?.source === "er-diagram"
+                    ? "Context: ER Diagram"
+                    : `Schema loaded ${activeProject ? `— ${activeProject.name}` : "— Playground"}`}
                 </span>
-              ) : null}
+                {tableCount > 0 && (
+                  <span className="text-xs text-[var(--text-subtle)]">({tableCount} table{tableCount !== 1 ? "s" : ""})</span>
+                )}
+                {copilotContext?.selectedLinesCount && copilotContext.selectedLinesCount > 0 ? (
+                  <span className="px-2.5 py-0.5 rounded-md text-xs font-mono bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 font-bold">
+                    Selected SQL: {copilotContext.selectedLinesCount} line{copilotContext.selectedLinesCount > 1 ? "s" : ""}
+                  </span>
+                ) : null}
+              </div>
             </div>
+
+            <button
+              onClick={() => setMobileContextOpen((v) => !v)}
+              className="sm:hidden flex items-center gap-1 px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[11px] font-semibold text-[var(--text-muted)] flex-shrink-0"
+              aria-expanded={mobileContextOpen}
+            >
+              <span>{mobileContextOpen ? "Hide" : "Options"}</span>
+              {mobileContextOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+            </button>
           </div>
 
-          <div className="flex items-center gap-2 flex-shrink-0">
+          <div className={cn(
+            "items-center gap-2 flex-wrap sm:flex-nowrap flex-shrink-0 w-full sm:w-auto",
+            mobileContextOpen ? "flex" : "hidden sm:flex"
+          )}>
             {projects.length > 0 && (
               <select
                 value={activeProjectId || ""}
                 onChange={(e) => setActiveProject(e.target.value || null)}
-                className="px-3 py-1.5 rounded-lg border text-xs font-semibold bg-[var(--card)] text-[var(--text)] border-[var(--border)] outline-none cursor-pointer hover:border-[var(--primary)] transition-all"
+                className="flex-1 sm:flex-initial min-w-0 px-3 py-1.5 rounded-lg border text-base sm:text-xs font-semibold bg-[var(--card)] text-[var(--text)] border-[var(--border)] outline-none cursor-pointer hover:border-[var(--primary)] transition-all truncate"
               >
                 <option value="">Switch Project...</option>
                 {projects.map((p) => (
@@ -687,31 +716,44 @@ export default function AssistantPage({ onNavigate }: { onNavigate: (p: string) 
             )}
             <button
               onClick={() => setShowPasteModal(true)}
-              className="px-3 py-1.5 rounded-lg border text-xs font-semibold bg-[var(--card)] text-[var(--primary)] border-[var(--primary-border,rgba(37,99,235,0.3))] hover:bg-[var(--primary-light)] transition-all cursor-pointer flex items-center gap-1.5"
+              className="px-3 py-1.5 rounded-lg border text-xs font-semibold bg-[var(--card)] text-[var(--primary)] border-[var(--primary-border,rgba(37,99,235,0.3))] hover:bg-[var(--primary-light)] transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap flex-shrink-0"
             >
               <FileCode size={13} /> Paste Schema
             </button>
           </div>
         </div>
       ) : (
-        <div className="rounded-xl border p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+        <div className="rounded-xl border p-3.5 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4"
           style={{ background: "var(--surface)", borderColor: "var(--border)", color: "var(--text-muted)" }}>
-          <div className="flex items-start gap-3">
-            <AlertTriangle size={18} className="text-amber-500 flex-shrink-0 mt-0.5" />
-            <div>
-              <p className="text-sm font-bold text-[var(--text)]">No database schema currently loaded</p>
-              <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                Select an existing project, paste SQL DDL statements, or create a new project.
-              </p>
+          <div className="flex items-start justify-between gap-3 w-full sm:w-auto">
+            <div className="flex items-start gap-2.5 sm:gap-3 min-w-0">
+              <AlertTriangle size={18} className="text-amber-500 flex-shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-[var(--text)]">No database schema currently loaded</p>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5 hidden sm:block">
+                  Select an existing project, paste SQL DDL statements, or create a new project.
+                </p>
+              </div>
             </div>
+            <button
+              onClick={() => setMobileContextOpen((v) => !v)}
+              className="sm:hidden flex items-center gap-1 px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] text-[11px] font-semibold text-[var(--text-muted)] flex-shrink-0"
+              aria-expanded={mobileContextOpen}
+            >
+              <span>{mobileContextOpen ? "Hide" : "Connect"}</span>
+              {mobileContextOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+            </button>
           </div>
 
-          <div className="flex items-center gap-2.5 flex-wrap flex-shrink-0 w-full sm:w-auto">
+          <div className={cn(
+            "items-center gap-2 sm:gap-2.5 flex-wrap flex-shrink-0 w-full sm:w-auto",
+            mobileContextOpen ? "flex" : "hidden sm:flex"
+          )}>
             {projects.length > 0 && (
               <select
                 value={activeProjectId || ""}
                 onChange={(e) => setActiveProject(e.target.value || null)}
-                className="px-3.5 py-2 rounded-xl border text-xs font-semibold bg-[var(--card)] text-[var(--text)] border-[var(--border)] outline-none cursor-pointer hover:border-[var(--primary)] transition-all"
+                className="flex-1 sm:flex-initial min-w-0 px-3 py-2 rounded-xl border text-base sm:text-xs font-semibold bg-[var(--card)] text-[var(--text)] border-[var(--border)] outline-none cursor-pointer hover:border-[var(--primary)] transition-all truncate"
               >
                 <option value="">-- Select Project --</option>
                 {projects.map((p) => (
@@ -741,15 +783,15 @@ export default function AssistantPage({ onNavigate }: { onNavigate: (p: string) 
 
       {/* ── Quick Actions ──────────────────────────────────────────────────── */}
       <div>
-        <p className="text-xs font-bold uppercase tracking-widest text-[var(--text-subtle)] mb-2.5 flex items-center gap-1.5">
+        <p className="text-xs font-bold uppercase tracking-widest text-[var(--text-subtle)] mb-2 flex items-center gap-1.5">
           <Zap size={12} /> Copilot Quick Actions
         </p>
-        <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="flex items-center gap-2 sm:gap-2.5 overflow-x-auto pb-1 sm:overflow-visible sm:flex-wrap no-scrollbar">
           {copilotQuickActions.map((a: { label: string; mode: Mode; input: string }) => (
             <button key={a.label} onClick={() => runQuickAction(a)}
-              className="px-4 py-2 rounded-xl text-sm font-semibold border border-[var(--border)]
+              className="px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[var(--border)]
                 bg-[var(--card)] text-[var(--text-muted)] hover:text-[var(--primary)]
-                hover:border-[var(--primary)]/40 transition-all cursor-pointer">
+                hover:border-[var(--primary)]/40 transition-all cursor-pointer whitespace-nowrap flex-shrink-0">
               {a.label}
             </button>
           ))}
@@ -774,30 +816,30 @@ export default function AssistantPage({ onNavigate }: { onNavigate: (p: string) 
                   <Trash2 size={11} /> Clear
                 </button>
               </div>
-              <div className="p-5 space-y-4 min-h-[440px] max-h-[620px] overflow-y-auto">
+              <div className="p-3 sm:p-5 space-y-3 sm:space-y-4 min-h-[240px] sm:min-h-[380px] max-h-[52dvh] sm:max-h-[620px] overflow-y-auto overscroll-contain">
                 {chatHistory.map(msg => (
-                  <div key={msg.id} className={cn("flex gap-3", msg.role === "user" ? "justify-end" : "justify-start")}>
+                  <div key={msg.id} className={cn("flex gap-2 sm:gap-3", msg.role === "user" ? "justify-end" : "justify-start")}>
                     {msg.role === "assistant" && (
-                      <div className="w-8 h-8 rounded-lg flex-shrink-0 flex items-center justify-center mt-0.5"
+                      <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex-shrink-0 flex items-center justify-center mt-0.5"
                         style={{ background: "var(--primary-light)" }}>
                         <Bot size={15} style={{ color: "var(--primary)" }} />
                       </div>
                     )}
-                    <div className={cn("max-w-[85%] space-y-2", msg.role === "user" ? "items-end" : "items-start")}>
+                    <div className={cn("min-w-0 max-w-[88%] sm:max-w-[85%] space-y-2", msg.role === "user" ? "items-end" : "items-start")}>
                       {msg.role === "user" ? (
-                        <div className="px-4 py-3 rounded-2xl rounded-tr-sm text-white text-base leading-relaxed" style={{ background: "var(--primary)" }}>
-                          <p className="whitespace-pre-wrap">{msg.content}</p>
+                        <div className="px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl rounded-tr-sm text-white text-sm sm:text-base leading-relaxed break-words" style={{ background: "var(--primary)" }}>
+                          <p className="whitespace-pre-wrap break-words">{msg.content}</p>
                         </div>
                       ) : (
-                        <div className="space-y-2 w-full">
+                        <div className="space-y-2 w-full min-w-0">
                           {msg.content.toLowerCase().includes("purpose") ||
                           msg.content.toLowerCase().includes("tables involved") ||
                           msg.content.toLowerCase().includes("join explanation") ? (
                             <ExplanationResponseCard rawText={msg.content} />
                           ) : (
                             <>
-                              <div className="px-4 py-3 rounded-2xl rounded-tl-sm text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] text-base leading-relaxed">
-                                <p className="whitespace-pre-wrap">{msg.content}</p>
+                              <div className="px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl rounded-tl-sm text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] text-sm sm:text-base leading-relaxed break-words">
+                                <p className="whitespace-pre-wrap break-words">{msg.content}</p>
                               </div>
                               <div className="flex items-center gap-2 pl-1">
                                 <button
@@ -813,7 +855,7 @@ export default function AssistantPage({ onNavigate }: { onNavigate: (p: string) 
                             </>
                           )}
                           {msg.sql && (
-                            <SQLResponseCard sql={msg.sql} label="Generated SQL" onOpenPlayground={openInPlayground} />
+                            <SQLResponseCard sql={msg.sql} label="Generated SQL" onOpenPlayground={isTabletOrLarger ? openInPlayground : undefined} />
                           )}
                         </div>
                       )}
@@ -851,10 +893,10 @@ export default function AssistantPage({ onNavigate }: { onNavigate: (p: string) 
 
           {/* Empty state — only when no history AND not loading */}
           {chatHistory.length === 0 && status !== "loading" && (
-            <div className="card p-12 md:p-16 text-center min-h-[320px] flex flex-col items-center justify-center">
-              <Bot size={38} className="mx-auto mb-4 text-[var(--primary)] opacity-75" />
-              <p className="text-lg font-bold text-[var(--text)]">Ask anything about your database</p>
-              <p className="text-sm text-[var(--text-muted)] mt-2 max-w-md mx-auto leading-relaxed">
+            <div className="card p-6 sm:p-12 md:p-16 text-center min-h-[200px] sm:min-h-[320px] flex flex-col items-center justify-center">
+              <Bot size={34} className="mx-auto mb-3 sm:mb-4 text-[var(--primary)] opacity-75" />
+              <p className="text-base sm:text-lg font-bold text-[var(--text)]">Ask anything about your database</p>
+              <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-2 max-w-md mx-auto leading-relaxed">
                 {schema
                   ? "Your schema is loaded. Try the quick actions above or type your own question."
                   : "Load a schema first, then ask me anything about your database design."}
@@ -862,24 +904,29 @@ export default function AssistantPage({ onNavigate }: { onNavigate: (p: string) 
             </div>
           )}
 
-          {/* Input */}
-          <div className="flex gap-3">
-            <input
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleRun(); } }}
-              placeholder={schema ? "Ask a question about your database…" : "Load a schema to start chatting…"}
-              disabled={status === "loading"}
-              className="flex-1 rounded-xl border border-[var(--border)] bg-[var(--card)] text-[var(--text)] text-base
-                placeholder:text-[var(--text-subtle)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25
-                focus:border-[var(--primary)] transition-all px-4 py-3 disabled:opacity-50"
-            />
-            <button onClick={() => handleRun()} disabled={status === "loading" || !input.trim()}
-              className="btn-primary px-5 py-3 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-base font-semibold">
-              {status === "loading" ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
-            </button>
+          {/* Input — sticky above mobile bottom nav for effortless thumb replies */}
+          <div className="sticky bottom-[calc(64px+env(safe-area-inset-bottom,0px))] lg:static z-20 bg-[var(--background)]/95 backdrop-blur-xs pt-2 pb-1 sm:p-0 space-y-1.5">
+            <div className="flex gap-2 sm:gap-3 items-center">
+              <input
+                type="text"
+                enterKeyHint="send"
+                value={input}
+                onChange={e => setInput(e.target.value)}
+                onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleRun(); } }}
+                placeholder={schema ? "Ask a question about your database…" : "Load a schema to start chatting…"}
+                disabled={status === "loading"}
+                className="flex-1 min-w-0 min-h-[44px] rounded-xl border border-[var(--border)] bg-[var(--card)] text-[var(--text)] text-base
+                  placeholder:text-[var(--text-subtle)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25
+                  focus:border-[var(--primary)] transition-all px-3.5 sm:px-4 py-2.5 sm:py-3 disabled:opacity-50"
+              />
+              <button onClick={() => handleRun()} disabled={status === "loading" || !input.trim()}
+                aria-label="Send message"
+                className="btn-primary min-w-[44px] min-h-[44px] px-4 sm:px-5 py-2.5 sm:py-3 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-base font-semibold flex-shrink-0">
+                {status === "loading" ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
+              </button>
+            </div>
+            <p className="hidden sm:block text-xs text-[var(--text-subtle)]">Press Enter to send · Shift+Enter for new line</p>
           </div>
-          <p className="text-xs text-[var(--text-subtle)]">Press Enter to send · Shift+Enter for new line</p>
         </div>
       )}
 
@@ -887,17 +934,17 @@ export default function AssistantPage({ onNavigate }: { onNavigate: (p: string) 
       {/* EXPLAIN MODE                                                         */}
       {/* ════════════════════════════════════════════════════════════════════ */}
       {mode === "explain" && (
-        <div className="space-y-4">
+        <div className="space-y-3 sm:space-y-4">
           <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest">SQL Query</label>
           <textarea value={input} onChange={e => setInput(e.target.value)}
             placeholder="Paste the SQL query you want explained…"
-            rows={9}
-            className="w-full rounded-xl border border-[var(--border)] bg-[var(--card)] text-[var(--text)] text-base
+            rows={6}
+            className="w-full min-h-[140px] sm:min-h-[210px] rounded-xl border border-[var(--border)] bg-[var(--card)] text-[var(--text)] text-base
               placeholder:text-[var(--text-subtle)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25
-              focus:border-[var(--primary)] transition-all resize-y p-4 font-mono leading-relaxed"
+              focus:border-[var(--primary)] transition-all resize-y p-3.5 sm:p-4 font-mono leading-relaxed"
           />
           <button onClick={() => handleRun()} disabled={status === "loading"}
-            className="btn-primary text-sm px-5 py-2.5 disabled:opacity-60 flex items-center gap-2">
+            className="btn-primary w-full sm:w-auto justify-center text-sm px-5 py-2.5 disabled:opacity-60 flex items-center gap-2">
             {status === "loading" ? <><Loader2 size={13} className="animate-spin" />Explaining…</> : <><Search size={13} />Explain SQL</>}
           </button>
           {status === "loading" && (
@@ -922,17 +969,17 @@ export default function AssistantPage({ onNavigate }: { onNavigate: (p: string) 
       {/* GENERATE MODE                                                        */}
       {/* ════════════════════════════════════════════════════════════════════ */}
       {mode === "generate" && (
-        <div className="space-y-4">
+        <div className="space-y-3 sm:space-y-4">
           <label className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-widest">Your Request</label>
           <textarea value={input} onChange={e => setInput(e.target.value)}
             placeholder={"Describe what you want in plain English.\n\nExample: Find all users who registered after January 2025."}
-            rows={7}
-            className="w-full rounded-xl border border-[var(--border)] bg-[var(--card)] text-[var(--text)] text-base
+            rows={5}
+            className="w-full min-h-[125px] sm:min-h-[175px] rounded-xl border border-[var(--border)] bg-[var(--card)] text-[var(--text)] text-base
               placeholder:text-[var(--text-subtle)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25
-              focus:border-[var(--primary)] transition-all resize-y p-4 leading-relaxed"
+              focus:border-[var(--primary)] transition-all resize-y p-3.5 sm:p-4 leading-relaxed"
           />
           <button onClick={() => handleRun()} disabled={status === "loading"}
-            className="btn-primary text-sm px-5 py-2.5 disabled:opacity-60 flex items-center gap-2">
+            className="btn-primary w-full sm:w-auto justify-center text-sm px-5 py-2.5 disabled:opacity-60 flex items-center gap-2">
             {status === "loading" ? <><Loader2 size={13} className="animate-spin" />Generating…</> : <><Wand2 size={13} />Generate SQL</>}
           </button>
           {status === "loading" && (
@@ -948,7 +995,7 @@ export default function AssistantPage({ onNavigate }: { onNavigate: (p: string) 
             </div>
           )}
           {status === "done" && generatedSQL && (
-            <SQLBlock sql={generatedSQL} onOpenPlayground={openInPlayground} />
+            <SQLBlock sql={generatedSQL} onOpenPlayground={isTabletOrLarger ? openInPlayground : undefined} />
           )}
         </div>
       )}
@@ -969,20 +1016,22 @@ export default function AssistantPage({ onNavigate }: { onNavigate: (p: string) 
             ) : (
               <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-8 text-center text-sm text-[var(--text-subtle)]">
                 No schema available.{" "}
-                <button onClick={() => onNavigate("playground")} className="text-[var(--primary)] font-semibold hover:underline">
-                  Open Playground →
-                </button>
+                {isTabletOrLarger && (
+                  <button onClick={() => onNavigate("playground")} className="text-[var(--primary)] font-semibold hover:underline">
+                    Open Playground →
+                  </button>
+                )}
               </div>
             )}
           </div>
 
           {/* Action buttons row */}
-          <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 flex-wrap">
             {/* Local analysis — instant, no API */}
             <button
               onClick={runLocalAnalysis}
               disabled={!schema}
-              className="btn-primary text-sm px-5 py-2.5 disabled:opacity-60 flex items-center gap-2"
+              className="btn-primary w-full sm:w-auto justify-center text-sm px-5 py-2.5 disabled:opacity-60 flex items-center gap-2"
             >
               <ShieldAlert size={13} /> Analyze Schema
             </button>
@@ -991,7 +1040,7 @@ export default function AssistantPage({ onNavigate }: { onNavigate: (p: string) 
             <button
               onClick={() => handleRun()}
               disabled={status === "loading" || !schema}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold border border-[var(--border)]
+              className="flex items-center justify-center gap-2 w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-semibold border border-[var(--border)]
                 bg-[var(--card)] text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--text-subtle)]
                 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
             >
@@ -1003,7 +1052,7 @@ export default function AssistantPage({ onNavigate }: { onNavigate: (p: string) 
 
           {/* ── LOCAL ANALYSIS RESULTS ────────────────────────────────────── */}
           {localAnalysisStatus === "done" && localAnalysis && (
-            <LocalAnalysisCard result={localAnalysis} />
+            <LocalAnalysisCard result={localAnalysis} onOpenPlayground={isTabletOrLarger ? openInPlayground : undefined} />
           )}
 
           {/* ── AI ANALYSIS LOADING ───────────────────────────────────────── */}
@@ -1049,7 +1098,7 @@ export default function AssistantPage({ onNavigate }: { onNavigate: (p: string) 
                         reason="Validated structural pattern in database schema design."
                         expectedBenefit="Ensures optimal query execution and schema normalization."
                         sqlFix={extractedSql}
-                        onOpenPlayground={openInPlayground}
+                        onOpenPlayground={isTabletOrLarger ? openInPlayground : undefined}
                       />
                     );
                   }
@@ -1062,7 +1111,7 @@ export default function AssistantPage({ onNavigate }: { onNavigate: (p: string) 
                       whyItMatters="Identified during AI deep architectural analysis of the schema."
                       suggestedSolution="Apply recommended SQL fixes or structural modifications."
                       sqlFix={extractedSql}
-                      onOpenPlayground={openInPlayground}
+                      onOpenPlayground={isTabletOrLarger ? openInPlayground : undefined}
                     />
                   );
                 })}
@@ -1077,8 +1126,8 @@ export default function AssistantPage({ onNavigate }: { onNavigate: (p: string) 
       )}
     {/* ── Paste Schema Modal ─────────────────────────────────────────────────── */}
       {showPasteModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="card w-full max-w-xl p-6 space-y-4 shadow-2xl relative">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-xs">
+          <div className="card w-full max-w-xl max-h-[90dvh] overflow-y-auto p-4 sm:p-6 space-y-4 shadow-2xl relative">
             <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
               <div className="flex items-center gap-2">
                 <FileCode size={18} className="text-[var(--primary)]" />
@@ -1101,7 +1150,7 @@ export default function AssistantPage({ onNavigate }: { onNavigate: (p: string) 
               onChange={(e) => setPastedSQL(e.target.value)}
               placeholder={`CREATE TABLE users (\n  id SERIAL PRIMARY KEY,\n  name VARCHAR(120) NOT NULL,\n  email VARCHAR(255) NOT NULL UNIQUE\n);`}
               rows={8}
-              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] text-xs font-mono p-4 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25 focus:border-[var(--primary)] transition-all resize-y leading-relaxed"
+              className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] text-base sm:text-xs font-mono p-3 sm:p-4 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/25 focus:border-[var(--primary)] transition-all resize-y leading-relaxed"
             />
 
             <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--border)]">

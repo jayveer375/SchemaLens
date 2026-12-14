@@ -190,9 +190,9 @@ export function SQLResponseCard({
   };
 
   return (
-    <div className="my-3 rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-hidden shadow-sm transition-all hover:border-[var(--primary)]/30">
+    <div className="my-3 w-full max-w-full rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-hidden shadow-sm transition-all hover:border-[var(--primary)]/30">
       {/* Header bar */}
-      <div className="flex items-center justify-between px-3.5 py-2 border-b border-[var(--border)] bg-[var(--surface)]">
+      <div className="flex items-center justify-between gap-2 flex-wrap px-3 sm:px-3.5 py-2 border-b border-[var(--border)] bg-[var(--surface)]">
         <div className="flex items-center gap-1.5">
           <FileCode size={13} className="text-[var(--primary)]" />
           <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-subtle)] font-sans">
@@ -220,7 +220,7 @@ export function SQLResponseCard({
       </div>
 
       {/* Syntax highlighted code body */}
-      <div className="max-h-64 overflow-y-auto bg-[var(--card)]">
+      <div className="max-h-64 overflow-y-auto overflow-x-auto bg-[var(--card)]">
         <SQLSyntaxHighlighter code={sql} />
       </div>
     </div>
@@ -302,9 +302,9 @@ export function SchemaIssueCard({
   };
 
   return (
-    <div className={cn("my-3.5 rounded-xl border bg-[var(--card)] overflow-hidden shadow-xs transition-all", theme.border)}>
+    <div className={cn("my-3.5 w-full max-w-full rounded-xl border bg-[var(--card)] overflow-hidden shadow-xs transition-all", theme.border)}>
       {/* Header */}
-      <div className={cn("flex items-start justify-between p-4 border-b border-[var(--border)]", theme.headerBg)}>
+      <div className={cn("flex items-start justify-between p-3.5 sm:p-4 border-b border-[var(--border)]", theme.headerBg)}>
         <div className="flex items-start gap-3">
           <Icon size={18} className={cn("flex-shrink-0 mt-0.5", theme.iconColor)} />
           <div>
@@ -348,7 +348,7 @@ export function SchemaIssueCard({
 
         {sqlFix && (
           <div className="space-y-1.5 pt-1">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-subtle)] font-sans flex items-center gap-1">
                 <FileCode size={11} /> Suggested SQL Fix
               </span>
@@ -414,25 +414,25 @@ export function AISuggestionCard({
   };
 
   return (
-    <div className="my-3 rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-hidden shadow-xs hover:border-[var(--primary)]/40 transition-all">
+    <div className="my-3 w-full max-w-full rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-hidden shadow-xs hover:border-[var(--primary)]/40 transition-all">
       {/* Header compact summary */}
-      <div className="flex items-start justify-between p-4 bg-[var(--surface)] border-b border-[var(--border)]">
-        <div className="flex items-start gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 p-3.5 sm:p-4 bg-[var(--surface)] border-b border-[var(--border)]">
+        <div className="flex items-start gap-2.5 sm:gap-3 min-w-0">
           <div className="w-7 h-7 rounded-lg bg-[var(--primary-light)] flex items-center justify-center flex-shrink-0 mt-0.5 text-[var(--primary)]">
             <Sparkles size={14} />
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h4 className="text-sm font-bold text-[var(--text)]">{title}</h4>
+              <h4 className="text-sm font-bold text-[var(--text)] break-words">{title}</h4>
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border border-[var(--primary-border,rgba(37,99,235,0.3))] bg-[var(--primary-light)] text-[var(--primary)]">
                 AI Suggestion
               </span>
             </div>
-            <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">{suggestion}</p>
+            <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed break-words">{suggestion}</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 flex-shrink-0 ml-3">
+        <div className="flex items-center gap-1.5 flex-wrap flex-shrink-0 sm:ml-3">
           <button
             onClick={() => setIsExpanded((v) => !v)}
             className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--card)] text-[var(--text-muted)] hover:text-[var(--text)] transition-colors cursor-pointer"
@@ -478,7 +478,7 @@ export function AISuggestionCard({
 
             {sqlFix && (
               <div className="space-y-1.5 pt-1">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-subtle)] font-sans">
                     Code / SQL Fix
                   </span>
@@ -615,9 +615,9 @@ export function ExplanationResponseCard({ rawText }: ExplanationResponseCardProp
   };
 
   return (
-    <div className="my-3 rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-hidden shadow-xs space-y-0">
+    <div className="my-3 w-full max-w-full rounded-xl border border-[var(--border)] bg-[var(--card)] overflow-hidden shadow-xs space-y-0">
       {/* Header bar */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border)] bg-[var(--surface)]">
+      <div className="flex items-center justify-between gap-2 flex-wrap px-3.5 sm:px-4 py-2.5 sm:py-3 border-b border-[var(--border)] bg-[var(--surface)]">
         <div className="flex items-center gap-2">
           <Search size={15} className="text-[var(--primary)]" />
           <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-subtle)] font-sans">
@@ -626,7 +626,7 @@ export function ExplanationResponseCard({ rawText }: ExplanationResponseCardProp
         </div>
         <button
           onClick={handleCopyExplanation}
-          className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--card)] text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--text-subtle)] transition-all cursor-pointer"
+          className="flex items-center gap-1 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] bg-[var(--card)] text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--text-subtle)] transition-all cursor-pointer"
         >
           {copied ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
           {copied ? "Copied" : "Copy Explanation"}
@@ -634,15 +634,15 @@ export function ExplanationResponseCard({ rawText }: ExplanationResponseCardProp
       </div>
 
       {/* Visually Separated Sections */}
-      <div className="p-4 space-y-3.5 text-xs">
+      <div className="p-3 sm:p-4 space-y-2.5 sm:space-y-3.5 text-xs">
         {/* 1. Query Purpose */}
         {parsed.queryPurpose && (
-          <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
+          <div className="p-3 sm:p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
             <div className="flex items-center gap-1.5 font-bold text-[var(--text)] mb-1">
               <Zap size={14} className="text-[var(--primary)]" />
               <span>Query Purpose</span>
             </div>
-            <p className="text-[var(--text-muted)] leading-relaxed">{parsed.queryPurpose}</p>
+            <p className="text-[var(--text-muted)] leading-relaxed break-words">{parsed.queryPurpose}</p>
           </div>
         )}
 

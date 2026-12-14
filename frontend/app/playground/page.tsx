@@ -37,6 +37,8 @@ import { canUsePlayground, canGenerateAI, aiGenerationsLeft, getQuestionCreditCo
 import toast from "react-hot-toast";
 import ERDiagramModal from "@/components/ERDiagramModal";
 import LockedFeatureScreen from "@/components/LockedFeatureScreen";
+import PlaygroundDesktopOnlyScreen from "@/components/PlaygroundDesktopOnlyScreen";
+import { useIsTabletOrLarger } from "@/lib/useIsTabletOrLarger";
 import type { DiagramType } from "@/components/ERDiagramModal";
 
 // ── Monaco editor (client-only) ──────────────────────────────────────────────
@@ -212,6 +214,20 @@ function sanitizeSQLContext(text: string): string {
 
 // ── Main Component ─────────────────────────────────────────────────────────────
 export default function PlaygroundPage() {
+  const isTabletOrLarger = useIsTabletOrLarger();
+
+  if (isTabletOrLarger === null) {
+    return null;
+  }
+
+  if (!isTabletOrLarger) {
+    return <PlaygroundDesktopOnlyScreen />;
+  }
+
+  return <PlaygroundWorkspace />;
+}
+
+function PlaygroundWorkspace() {
   const {
     theme, playgroundInitialSQL, setPlaygroundInitialSQL, setCopilotContext, getSubscription, incrementAIGenerations,
     customColumns, globalPromptRules, autoApplyToAllTools,

@@ -9,7 +9,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { cn, timeAgo } from "@/lib/utils";
-import { conversionsLeft, getPlan, effectiveLimits } from "@/lib/subscription";
+import { conversionsLeft, getPlan, effectiveLimits, isPaidPlan } from "@/lib/subscription";
 
 const fadeUp = (delay = 0) => ({
   initial: { opacity: 0, y: 14 },
@@ -108,7 +108,7 @@ export default function UsagePage({ onNavigate }: { onNavigate: (p: string) => v
 
   const sub      = getSubscription();
   const plan     = getPlan(sub);
-  const isPro    = sub.planId === "pro";
+  const isPro    = isPaidPlan(sub);
   const ownerId  = user?.id ?? "";
   const limits   = effectiveLimits(sub);
 

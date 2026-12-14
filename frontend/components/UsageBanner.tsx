@@ -2,7 +2,7 @@
 import { motion } from "framer-motion";
 import { Zap, ArrowRight } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { conversionsLeft, getPlan, maybeResetMonthly, PLANS } from "@/lib/subscription";
+import { conversionsLeft, getPlan, isPaidPlan } from "@/lib/subscription";
 import { cn } from "@/lib/utils";
 
 interface UsageBannerProps {
@@ -17,9 +17,9 @@ export default function UsageBanner({ onNavigatePricing }: UsageBannerProps) {
   const used = sub.conversionsUsedThisMonth;
   const total = plan.conversionsPerMonth;
   const pct = total > 0 ? (used / total) * 100 : 0;
-  const isPro = sub.planId === "pro";
+  const isPaid = isPaidPlan(sub);
 
-  if (isPro) return null; // don't show banner for pro users
+  if (isPaid) return null; // don't show banner for pro or ultimate users
 
   const color =
     pct >= 100 ? "bg-red-500"

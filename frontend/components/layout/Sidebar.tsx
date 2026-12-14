@@ -229,7 +229,8 @@ export default function Sidebar({ page, onNavigate }: SidebarProps) {
                             key={id}
                             onClick={() => handleNavigate(id)}
                             className={cn(
-                              "w-full flex items-center gap-2.5 px-[14px] py-[11px] rounded-[12px] text-[14px] font-medium transition-all duration-200 group",
+                              "w-full items-center gap-2.5 px-[14px] py-[11px] rounded-[12px] text-[14px] font-medium transition-all duration-200 group",
+                              id === "playground" ? "hidden md:flex" : "flex",
                               page === id ? activeNav : inactiveNav,
                             )}
                             style={page === id ? activeStyle : undefined}

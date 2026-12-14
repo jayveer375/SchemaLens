@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Sun, Moon, Search, CheckCircle2, User, Settings, LogOut, ArrowRight, Sparkles, Menu, X, Database } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { initials, cn } from "@/lib/utils";
-import { getPlan } from "@/lib/subscription";
+import { getPlan, isPaidPlan } from "@/lib/subscription";
 import GlobalSearch from "@/components/GlobalSearch";
 
 interface NavbarProps { onNavigate: (p: string) => void; page?: string; }
@@ -113,10 +113,12 @@ export default function Navbar({ onNavigate, page }: NavbarProps) {
               onClick={() => useStore.getState().setAiAssistantOpen(true)}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[var(--border)]
                 bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--primary)]/50
-                transition-all text-xs font-semibold"
+                transition-all text-xs font-semibold flex-shrink-0"
               title="Open AI Assistant Panel"
+              aria-label="Open AI Assistant"
             >
-              <Sparkles size={14} className="text-[var(--primary)]" />
+              <Sparkles size={14} className="text-[var(--primary)] flex-shrink-0" />
+              <span className="sm:hidden">AI</span>
               <span className="hidden sm:inline">AI Assistant</span>
             </motion.button>
           )}
@@ -205,7 +207,7 @@ export default function Navbar({ onNavigate, page }: NavbarProps) {
                   </span>
                   <span className={cn(
                     "badge text-xs font-semibold px-2.5 py-0.5",
-                    sub.planId === "pro"
+                    isPaidPlan(sub)
                       ? "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600"
                       : "bg-[var(--surface)] text-[var(--text-muted)]"
                   )}>

@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { cn, timeAgo } from "@/lib/utils";
-import { conversionsLeft, getPlan } from "@/lib/subscription";
+import { conversionsLeft, getPlan, isPaidPlan } from "@/lib/subscription";
 import UpgradeLimitDialog from "@/components/UpgradeLimitDialog";
 import type { LucideIcon } from "lucide-react";
 
@@ -93,14 +93,14 @@ function ProgressRow({ label, used, total, color }: {
 }
 
 // ── Tool Card ─────────────────────────────────────────────────────────────────
-function ToolCard({ icon: Icon, title, desc, badge, accentColor, btnColor, delay, onClick }: {
+function ToolCard({ icon: Icon, title, desc, badge, accentColor, btnColor, delay, onClick, className }: {
   icon: LucideIcon; title: string; desc: string; badge: string;
-  accentColor: string; btnColor: string; delay: number; onClick: () => void;
+  accentColor: string; btnColor: string; delay: number; onClick: () => void; className?: string;
 }) {
   return (
     <motion.div {...fadeUp(delay)} whileHover={{ y: -3 }}
       onClick={onClick}
-      className="card p-5 flex flex-col gap-3 cursor-pointer hover:shadow-lg transition-all duration-200 group"
+      className={cn("card p-5 flex flex-col gap-3 cursor-pointer hover:shadow-lg transition-all duration-200 group", className)}
     >
       <div className="flex items-start justify-between">
         <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center", accentColor)}>
@@ -131,6 +131,8 @@ export default function DashboardPage({ onNavigate }: { onNavigate: (p: string) 
   const sub        = getSubscription();
   const plan       = getPlan(sub);
   const isPro      = sub.planId === "pro";
+  const isUltimate = sub.planId === "ultimate";
+  const isPaid     = isPaidPlan(sub);
   const ownerId    = user?.id ?? "";
   const myProjects = allProjects.filter((p) => p.ownerId === ownerId);
 
@@ -164,7 +166,7 @@ export default function DashboardPage({ onNavigate }: { onNavigate: (p: string) 
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
-          {!isPro && (
+          {!isPaid && (
             <button onClick={() => onNavigate("pricing")}
               className="btn-primary text-sm hover:!bg-[var(--primary)] hover:!transform-none">
               <Zap size={14} /> Upgrade to Pro
@@ -198,13 +200,15 @@ export default function DashboardPage({ onNavigate }: { onNavigate: (p: string) 
               <div className="flex items-center gap-2">
                 <span className={cn(
                   "text-xs font-bold px-2.5 py-0.5 rounded-full border",
-                  isPro
+                  isUltimate
+                    ? "bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-200 dark:border-purple-500/30"
+                    : isPro
                     ? "bg-amber-50 dark:bg-amber-500/10 text-amber-600 border-amber-200 dark:border-amber-500/30"
                     : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)]"
                 )}>
-                  {isPro ? "⭐ Pro Plan" : "Free Plan"}
+                  {isUltimate ? "⚡ Ultimate Plan" : isPro ? "⭐ Pro Plan" : "Free Plan"}
                 </span>
-                {!isPro && (
+                {!isPaid && (
                   <button onClick={() => onNavigate("pricing")}
                     className="text-xs font-bold text-[var(--primary)] hover:underline">
                     Upgrade →
@@ -234,9 +238,12 @@ export default function DashboardPage({ onNavigate }: { onNavigate: (p: string) 
               <ToolCard delay={0.29} onClick={() => onNavigate("migrate")}
                 icon={Bot}      title="SQL Migrator"     desc="Convert SQL scripts between PostgreSQL, MySQL, SQLite and more."
                 badge="SQL → SQL"   accentColor="bg-sky-500"     btnColor="bg-sky-600 hover:bg-sky-700" />
-              <ToolCard delay={0.32} onClick={() => onNavigate("playground")}
+              <ToolCard delay={0.32} onClick={() => onNavigate("playground")} className="hidden md:flex"
                 icon={Terminal} title="SQL Playground"   desc="Write, visualize and export SQL with Monaco editor + live ER diagram."
                 badge="DDL Editor"  accentColor="bg-violet-500" btnColor="bg-violet-600 hover:bg-violet-700" />
+              <ToolCard delay={0.35} onClick={() => useStore.getState().setAiAssistantOpen(true)}
+                icon={Sparkles} title="AI Assistant"     desc="Ask questions, explain SQL queries, and get schema optimization tips on any screen."
+                badge="Ask AI"      accentColor="bg-indigo-500" btnColor="bg-indigo-600 hover:bg-indigo-700" />
             </div>
           </motion.div>
         </div>

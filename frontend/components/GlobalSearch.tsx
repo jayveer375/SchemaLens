@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn, timeAgo } from "@/lib/utils";
+import { useIsTabletOrLarger } from "@/lib/useIsTabletOrLarger";
 import type { Project } from "@/lib/types";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -31,7 +32,7 @@ const QUICK_ACTIONS: QuickAction[] = [
   { id: "upload-er",     label: "Upload ER Diagram",  icon: Upload,     shortcut: "U", page: "quick-convert"  },
   { id: "generate-db",   label: "Generate Database",  icon: Wand2,      shortcut: "G", page: "generate"       },
   { id: "playground",    label: "SQL Playground",     icon: Terminal,   shortcut: "P", page: "playground"     },
-  { id: "ai-assistant",  label: "AI Assistant",       icon: Bot,        shortcut: "A", page: "migrate"        },
+  { id: "ai-assistant",  label: "AI Assistant",       icon: Bot,        shortcut: "A", page: "assistant"      },
   { id: "settings",      label: "Settings",           icon: Settings,   shortcut: "S", page: "settings"       },
 ];
 
@@ -82,15 +83,20 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 
 // ── Main component ────────────────────────────────────────────────────────────
 export default function GlobalSearch({ open, onClose, onNavigate, recentProjects }: GlobalSearchProps) {
+  const isTabletOrLarger = useIsTabletOrLarger();
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef  = useRef<HTMLDivElement>(null);
 
+  const visibleActions = isTabletOrLarger === false
+    ? QUICK_ACTIONS.filter((a) => a.id !== "playground")
+    : QUICK_ACTIONS;
+
   // Filter quick actions by query
   const filteredActions = query.trim()
-    ? QUICK_ACTIONS.filter((a) => a.label.toLowerCase().includes(query.toLowerCase()))
-    : QUICK_ACTIONS;
+    ? visibleActions.filter((a) => a.label.toLowerCase().includes(query.toLowerCase()))
+    : visibleActions;
 
   // Filter recent projects (last 5) by query
   const filteredProjects = (query.trim()

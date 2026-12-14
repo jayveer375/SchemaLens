@@ -480,7 +480,7 @@ export default function MigratePage({ onNavigate }: { onNavigate: (p: string) =>
                 </button>
                 <button
                   onClick={() => { setPlaygroundInitialSQL(result.sql); onNavigate("playground"); }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold ml-auto
+                  className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold ml-auto
                     bg-gradient-to-r from-emerald-600 to-emerald-700 text-white
                     hover:shadow-md hover:shadow-emerald-500/25 transition-all">
                   <Terminal size={12} /> Open in Playground

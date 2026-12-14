@@ -12,7 +12,7 @@ import {
 import { useStore } from "@/lib/store";
 import { parseSQLStats, downloadText, downloadJSON, genId, formatTime, cn } from "@/lib/utils";
 import { parseSQLSchema, generateMermaidFromSchema } from "@/lib/sqlParser";
-import { canConvert, conversionsLeft, canCreateProject, canGenerateAI, aiGenerationsLeft, getQuestionCreditCost } from "@/lib/subscription";
+import { canConvert, conversionsLeft, canCreateProject, canGenerateAI, aiGenerationsLeft, getQuestionCreditCost, isPaidPlan } from "@/lib/subscription";
 import type { Project, DBType } from "@/lib/types";
 import UpgradeLimitDialog from "@/components/UpgradeLimitDialog";
 import { InlineDiagramViewer, type DiagramType } from "@/components/ERDiagramModal";
@@ -738,7 +738,7 @@ export default function GeneratePage({ onNavigate }: { onNavigate: (p: string) =
                 <Sparkles size={14} className="text-[var(--primary)]" />
                 <span className="text-xs font-bold text-[var(--text)]">AI SQL Query Generator</span>
                 <div className="ml-auto flex items-center gap-1.5">
-                  {sub.planId === "pro" ? (
+                  {isPaidPlan(sub) ? (
                     <span className="text-[10px] text-[var(--primary)] font-medium">
                       Unlimited
                     </span>
@@ -779,7 +779,7 @@ export default function GeneratePage({ onNavigate }: { onNavigate: (p: string) =
                 </button>
               </div>
 
-              {sub.planId !== "pro" && aiCreditsLeft <= 10 && aiCreditsLeft > 0 && (
+              {!isPaidPlan(sub) && aiCreditsLeft <= 10 && aiCreditsLeft > 0 && (
                 <div className="flex items-start gap-2 p-2 rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20">
                   <Zap size={14} className="text-amber-500 flex-shrink-0 mt-0.5" />
                   <div className="flex-1">
@@ -793,7 +793,7 @@ export default function GeneratePage({ onNavigate }: { onNavigate: (p: string) =
                 </div>
               )}
 
-              {sub.planId !== "pro" && aiCreditsLeft === 0 && (
+              {!isPaidPlan(sub) && aiCreditsLeft === 0 && (
                 <div className="flex items-start gap-2 p-2 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20">
                   <XCircle size={14} className="text-red-500 flex-shrink-0 mt-0.5" />
                   <div className="flex-1">
@@ -1137,7 +1137,7 @@ export default function GeneratePage({ onNavigate }: { onNavigate: (p: string) =
                 </button>
                 <button
                   onClick={() => { setPlaygroundInitialSQL(result.sql); onNavigate("playground"); }}
-                  className="flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-semibold
+                  className="hidden md:flex items-center gap-2 px-5 py-2 rounded-xl text-sm font-semibold
                     bg-gradient-to-r from-emerald-600 to-emerald-700 text-white
                     hover:shadow-lg hover:shadow-emerald-500/25 transition-all">
                   <Terminal size={14} /> Open in Playground

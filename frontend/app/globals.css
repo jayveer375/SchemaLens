@@ -89,6 +89,14 @@
 
 html { scroll-behavior: smooth; overflow-x: hidden; }
 
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 body {
   font-family: 'Manrope', system-ui, -apple-system, sans-serif;
   font-size: 16px;

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 const MISTRAL_API_KEY = process.env.MISTRAL_API_KEY ?? "";
 const MISTRAL_API_URL = "https://api.mistral.ai/v1/chat/completions";
-const MODEL = "open-mistral-7b";
+const MODEL = process.env.MISTRAL_CODE_MODEL ?? "codestral-latest";
 
 const SYSTEM_PROMPT = `You are a database schema expert. When given a system description, you extract entities (tables), their fields, and relationships.
 Always respond with ONLY a valid JSON object — no markdown, no explanation, no extra text.`;

@@ -83,15 +83,36 @@ export default function D2DPage({ onNavigate, onNavigateBack }: D2DPageProps) {
     }
   };
 
-  const extractFileText = async (f: File) => {
+  const extractFileText = async (f: File): Promise<{ type: "text" | "image", content: string, mime?: string }> => {
     try {
-      if (f.type.startsWith("image/")) return `Image file: ${f.name}`;
-      return `File: ${f.name}\n\n${(await f.text()).slice(0, 4000)}`;
-    } catch { return `File: ${f.name}`; }
+      const fd = new FormData();
+      fd.append("file", f);
+      const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+      const res = await fetch(`${API}/extract-document`, { method: "POST", body: fd });
+      if (!res.ok) throw new Error("Extraction failed");
+      const data = await res.json();
+      return { type: data.type, content: data.content, mime: data.mime_type };
+    } catch {
+      // fallback: read as text
+      try {
+        const text = await f.text();
+        return { type: "text", content: text.slice(0, 4000) };
+      } catch {
+        return { type: "text", content: `File: ${f.name}` };
+      }
+    }
   };
 
-  const getContent = async () =>
-    inputMode === "text" ? text : file ? await extractFileText(file) : "";
+  const getContent = async (): Promise<string> => {
+    if (inputMode === "text") return text;
+    if (!file) return "";
+    const result = await extractFileText(file);
+    if (result.type === "image") {
+      // Return a special marker — handled separately in analyze
+      return `__IMAGE_B64__:${result.mime || "image/png"}:${result.content}`;
+    }
+    return result.content;
+  };
 
   // ── generate SQL (core action) ───────────────────────────────────────────
   const generateSQL = async (content: string, extracted: any, diagType: string, dialect = sqlDialect): Promise<string | null> => {
@@ -120,12 +141,48 @@ export default function D2DPage({ onNavigate, onNavigateBack }: D2DPageProps) {
 
     try {
       const content = await getContent();
+      const isImageContent = content.startsWith("__IMAGE_B64__:");
 
-      // Step 1: Analyze with Mistral to extract entities/relationships
-      const fd = new FormData(); fd.append("text", content);
-      const r1 = await fetch("/api/d2d/analyze-text", { method: "POST", body: fd });
-      const d1 = await r1.json();
-      if (!r1.ok) throw new Error(d1.error || "Analysis failed");
+      let d1: any;
+
+      if (isImageContent) {
+        // ── Image file: use vision API (same as Quick Convert) ────────────
+        const [, mime, b64] = content.split(":");
+        const res = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            image: b64,
+            mime_type: mime,
+            dialect: sqlDialect,
+            prompt: "Extract all database entities, tables, relationships, and attributes from this document image. Generate a complete ER diagram analysis.",
+          }),
+        });
+        const visionData = await res.json();
+        if (!res.ok) throw new Error(visionData.error || "Image analysis failed");
+
+        // Map vision result to analyze format
+        d1 = {
+          recommended_types: ["er"],
+          confidence: "high",
+          extracted: {
+            entities: visionData.tables?.map((t: any) => ({
+              name: t.name,
+              attributes: t.columns?.map((c: any) => c.name) || ["id"],
+              confidence: "high",
+              evidence: `Detected in uploaded image`,
+            })) || [],
+            relationships: visionData.relationships || [],
+            summary: `Extracted from uploaded image: ${file?.name}`,
+          },
+        };
+      } else {
+        // ── Text/PDF/DOCX: use text analysis API ──────────────────────────
+        const fd = new FormData(); fd.append("text", content);
+        const r1 = await fetch("/api/d2d/analyze-text", { method: "POST", body: fd });
+        d1 = await r1.json();
+        if (!r1.ok) throw new Error(d1.error || "Analysis failed");
+      }
 
       // Filter to only our supported types, then pick best unlocked one for user's plan
       const validKeys = DIAGRAM_TYPES.map(d => d.key);

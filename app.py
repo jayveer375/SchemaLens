@@ -52,6 +52,52 @@ def get_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
+# ── Document text extraction endpoint ────────────────────────────────────────
+@app.post("/extract-document")
+async def extract_document(file: UploadFile = File(...)):
+    """Extract text from PDF/DOCX/TXT or return base64 for images."""
+    import io
+    content = await file.read()
+    filename = file.filename or ""
+    mime = file.content_type or ""
+
+    # Image → return base64 for vision AI
+    if mime.startswith("image/") or filename.lower().endswith((".png", ".jpg", ".jpeg", ".webp", ".gif")):
+        b64 = base64.b64encode(content).decode("utf-8")
+        return {"type": "image", "content": b64, "mime_type": mime or "image/png", "filename": filename}
+
+    # PDF → extract text with PyMuPDF
+    if mime == "application/pdf" or filename.lower().endswith(".pdf"):
+        try:
+            import fitz
+            doc = fitz.open(stream=content, filetype="pdf")
+            text_parts = [doc[i].get_text() for i in range(min(doc.page_count, 10))]
+            extracted = "\n".join(text_parts).strip()
+            doc.close()
+            return {"type": "text", "content": (extracted or f"[No text in {filename}]")[:5000], "filename": filename}
+        except Exception as e:
+            return {"type": "text", "content": f"[PDF: {filename}]", "filename": filename, "error": str(e)}
+
+    # DOCX → extract paragraphs
+    if filename.lower().endswith(".docx"):
+        try:
+            from docx import Document as DocxDoc
+            doc = DocxDoc(io.BytesIO(content))
+            extracted = "\n".join(p.text for p in doc.paragraphs if p.text.strip())
+            return {"type": "text", "content": extracted[:5000], "filename": filename}
+        except Exception as e:
+            return {"type": "text", "content": f"[DOCX: {filename}]", "filename": filename, "error": str(e)}
+
+    # Plain text / MD / CSV / JSON
+    try:
+        text = content.decode("utf-8", errors="ignore")
+        return {"type": "text", "content": text[:5000], "filename": filename}
+    except Exception:
+        return {"type": "text", "content": f"[File: {filename}]", "filename": filename}
+        return fwd.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
 # ── Health ────────────────────────────────────────────────────────────────────
 @app.get("/")
 def home():

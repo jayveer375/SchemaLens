@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 const MISTRAL_API_KEY = process.env.MISTRAL_API_KEY ?? "";
 const MISTRAL_API_URL = "https://api.mistral.ai/v1/chat/completions";
-const MODEL = "open-mistral-7b";
+const MODEL = process.env.MISTRAL_CODE_MODEL ?? "codestral-latest";
 
 // ── Mermaid prompt builders per diagram type ───────────────────────────────
 
